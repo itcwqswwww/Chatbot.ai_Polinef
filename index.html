@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot AI - Politeknik Negeri Fakfak</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e8ba3 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 900px;
+            height: 90vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .chat-header-icon {
+            width: 60px;
+            height: 60px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            flex-shrink: 0;
+        }
+
+        .chat-header-text h2 {
+            font-size: 22px;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .chat-header-text p {
+            font-size: 14px;
+            opacity: 0.95;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            background: #4CAF50;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .quick-actions {
+            background: #f0f4f8;
+            padding: 15px;
+            border-bottom: 1px solid #d1d9e0;
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            background: white;
+            border: 2px solid #2a5298;
+            color: #2a5298;
+            padding: 10px 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 13px;
+            white-space: nowrap;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .quick-btn:hover {
+            background: #2a5298;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(42, 82, 152, 0.3);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 25px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .message.bot .message-avatar {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+        }
+
+        .message.user .message-avatar {
+            background: #FFB300;
+            color: white;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 14px 18px;
+            border-radius: 18px;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .message.user .message-content {
+            background: #2a5298;
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 14px 18px;
+            background: white;
+            border-radius: 18px;
+            width: fit-content;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .typing-indicator span {
+            height: 10px;
+            width: 10px;
+            background: #2a5298;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 2px solid #e0e6ed;
+            display: flex;
+            gap: 12px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 14px 22px;
+            border: 2px solid #d1d9e0;
+            border-radius: 30px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .chat-input:focus {
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+        }
+
+        .send-btn {
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            font-size: 22px;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(42, 82, 152, 0.4);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .info-card {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            padding: 14px;
+            margin: 12px 0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .info-card strong {
+            color: #1976D2;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        .prodi-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .prodi-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .prodi-list li:last-child {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #FFB300;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .welcome-badge {
+            background: linear-gradient(135deg, #FFB300 0%, #FFA000 100%);
+            padding: 8px 16px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #2a5298;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #1e3c72;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="chat-header-icon"><img src="assets/logo-polinef.png" alt="Logo Polinef" style="width:48px;height:48px;border-radius:50%;object-fit:cover;"></div>
+            <div class="chat-header-text">
+                <h2>Chatbot AI POLINEF</h2>
+                <p><span class="status-indicator"></span>Asisten Virtual Politeknik Negeri Fakfak</p>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <button class="quick-btn" onclick="sendQuickMessage('Info Kampus')">🏫 Info Kampus</button>
+            <button class="quick-btn" onclick="sendQuickMessage('Program Studi')">📚 Program Studi</button>
+            <button class="quick-btn" onclick="sendQuickMessage('Pendaftaran')">📝 Pendaftaran</button>
+            <button class="quick-btn" onclick="sendQuickMessage('Kontak')">📞 Kontak</button>
+            <button class="quick-btn" onclick="sendQuickMessage('Fasilitas')">🏢 Fasilitas</button>
+            <button class="quick-btn" onclick="sendQuickMessage('Beasiswa')">💰 Beasiswa</button>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <strong>Selamat datang di Chatbot AI Politeknik Negeri Fakfak! 👋</strong><br><br>
+                    Saya adalah asisten virtual yang siap membantu Anda mendapatkan informasi seputar kampus.<br><br>
+                    <span class="welcome-badge">🔵 POLINEF - Kreatif, Inovatif, Disiplin</span><br><br>
+                    Silakan pilih menu di atas atau ketik pertanyaan Anda!
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-input-container">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Ketik pertanyaan Anda di sini..." onkeypress="handleKeyPress(event)">
+            <button class="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+
+    <script>
+        const knowledgeBase = {
+            'info kampus': {
+                response: `<strong>🎓 Politeknik Negeri Fakfak (POLINEF)</strong><br><br>
+                Politeknik Negeri Fakfak adalah perguruan tinggi vokasi negeri di Papua Barat Daya yang berdiri berdasarkan SK Menteri Pendidikan dan Kebudayaan RI Nomor 68 Tahun 2012 tanggal 29 Oktober 2012.
+                
+                <div class="info-card">
+                    <strong>📌 Identitas POLINEF:</strong>
+                    <strong>Motto:</strong> Kreatif, Inovatif, Disiplin<br>
+                    <strong>Didirikan:</strong> 30 Oktober 2012<br>
+                    <strong>Direktur:</strong> Muh. Subhan, S.ST., M.T.<br>
+                    <strong>Jenis:</strong> Perguruan Tinggi Negeri - Politeknik
+                </div>
+                
+                <strong>📍 Alamat:</strong><br>
+                Jalan Imam Bonjol Atas, Air-Merah Wagom<br>
+                Distrik Fakfak, Kabupaten Fakfak<br>
+                Papua Barat Daya, Indonesia<br><br>
+                
+                <strong>☎️ Telepon:</strong> (0956) 24886<br>
+                <strong>📧 Email:</strong> info@polinef.id<br>
+                <strong>🌐 Website:</strong> www.polinef.ac.id<br><br>
+                
+                <div class="info-card">
+                    <strong>🎯 Sejarah Singkat:</strong>
+                    Pendirian POLINEF diprakarsai oleh Bupati Fakfak Drs. Mohammad Uswanas, M.Si dengan peletakan batu pertama oleh Direktur Jenderal Pendidikan Tinggi Djoko Santoso. Wisuda pertama dilaksanakan pada tahun 2015 dengan 113 lulusan angkatan pertama.
+                </div>`
+            },
+            'program studi': {
+                response: `<strong>📚 Program Studi di Politeknik Negeri Fakfak</strong><br><br>
+                POLINEF menyelenggarakan Program Pendidikan Vokasional Diploma 3 (D3) dengan 5 Program Studi:
+                
+                <ul class="prodi-list">
+                    <li>
+                        <span style="font-size: 24px;">🔧</span>
+                        <div>
+                            <strong>Teknik Perawatan dan Perbaikan Mesin</strong> <span class="badge">D3</span><br>
+                            <small>Program Studi Unggulan sejak 2012</small>
+                        </div>
+                    </li>
+                    <li>
+                        <span style="font-size: 24px;">🏗️</span>
+                        <div>
+                            <strong>Teknik Sipil</strong> <span class="badge">D3</span><br>
+                            <small>Program Studi Unggulan sejak 2012</small>
+                        </div>
+                    </li>
+                    <li>
+                        <span style="font-size: 24px;">💻</span>
+                        <div>
+                            <strong>Manajemen Informatika</strong> <span class="badge">D3</span><br>
+                            <small>Program Studi Unggulan sejak 2012</small>
+                        </div>
+                    </li>
+                    <li>
+                        <span style="font-size: 24px;">⚡</span>
+                        <div>
+                            <strong>Teknik Listrik</strong> <span class="badge">D3</span><br>
+                            <small>Dibuka tahun 2016</small>
+                        </div>
+                    </li>
+                    <li>
+                        <span style="font-size: 24px;">🌾</span>
+                        <div>
+                            <strong>Agro Industri</strong> <span class="badge">D3</span><br>
+                            <small>Dibuka tahun 2016</small>
+                        </div>
+                    </li>
+                </ul>
+                
+                <div class="info-card">
+                    <strong>💡 Keunggulan POLINEF:</strong>
+                    • Pendidikan vokasional berbasis praktik industri<br>
+                    • Kurikulum disesuaikan dengan kebutuhan industri lokal dan nasional<br>
+                    • Lulusan siap kerja dengan kompetensi terapan<br>
+                    • Fasilitas laboratorium dan workshop modern
+                </div>`
+            },
+            'pendaftaran': {
+                response: `<strong>📝 Informasi Pendaftaran Mahasiswa Baru POLINEF</strong><br><br>
+                
+                <div class="info-card">
+                    <strong>🎯 Jalur Penerimaan Mahasiswa Baru:</strong>
+                    <strong>1. SNBP (Seleksi Nasional Berdasarkan Prestasi)</strong><br>
+                    • Jalur prestasi akademik tanpa tes<br>
+                    • Berdasarkan nilai rapor dan portofolio<br><br>
+                    
+                    <strong>2. SNBT (Seleksi Nasional Berdasarkan Tes)</strong><br>
+                    • Jalur tes nasional bersama<br>
+                    • Menggunakan sistem UTBK<br><br>
+                    
+                    <strong>3. Seleksi Mandiri POLINEF</strong><br>
+                    • Jalur ujian mandiri kampus<br>
+                    • Pendaftaran langsung ke POLINEF<br><br>
+                    
+                    <strong>4. Beasiswa Prestasi Vokasi</strong><br>
+                    • Untuk calon mahasiswa berprestasi<br>
+                    • Dengan dukungan beasiswa penuh
+                </div>
+                
+                <strong>📅 Jadwal Pendaftaran (Estimasi):</strong><br>
+                • SNBP: Februari - Maret<br>
+                • SNBT: April - Mei<br>
+                • Mandiri: Juni - Juli<br>
+                • Beasiswa Prestasi: Sesuai pengumuman<br><br>
+                
+                <strong>📋 Persyaratan Umum:</strong><br>
+                ✓ Lulusan SMA/SMK/MA atau sederajat<br>
+                ✓ Memiliki ijazah atau surat keterangan lulus<br>
+                ✓ Sehat jasmani dan rohani<br>
+                ✓ Bebas narkoba<br>
+                ✓ Lulus seleksi sesuai jalur yang dipilih<br><br>
+                
+                <div class="info-card">
+                    <strong>📞 Informasi Lebih Lanjut:</strong>
+                    Website PMB: <strong>polinef.siakadcloud.com/spmbfront</strong><br>
+                    WhatsApp: Hubungi bagian akademik POLINEF<br>
+                    Email: <strong>info@polinef.id</strong>
+                </div>`
+            },
+            'kontak': {
+                response: `<strong>📞 Kontak Politeknik Negeri Fakfak</strong><br><br>
+                
+                <div class="info-card">
+                    <strong>🏢 Alamat Kampus:</strong>
+                    Jalan Imam Bonjol Atas, Air-Merah Wagom<br>
+                    Distrik Fakfak, Kabupaten Fakfak<br>
+                    Papua Barat Daya, Indonesia
+                </div>
+                
+                <div class="info-card">
+                    <strong>☎️ Kontak Utama:</strong>
+                    Telepon: <strong>(0956) 24886</strong><br>
+                    Email: <strong>info@polinef.id</strong><br>
+                    Website: <strong>www.polinef.ac.id</strong>
+                </div>
+                
+                <div class="info-card">
+                    <strong>📚 Bagian Akademik:</strong>
+                    Untuk informasi KRS, KHS, jadwal kuliah, dan layanan akademik lainnya<br>
+                    Email: <strong>akademik@polinef.ac.id</strong>
+                </div>
+                
+                <div class="info-card">
+                    <strong>🎓 Pendaftaran Mahasiswa Baru:</strong>
+                    Portal PMB: <strong>polinef.siakadcloud.com/spmbfront</strong><br>
+                    Pertanyaan seputar pendaftaran dan seleksi
+                </div>
+                
+                <strong>📱 Media Sosial POLINEF:</strong><br>
+                • Instagram: <strong>@official.polinef</strong> 🔵<br>
+                • Facebook: <strong>Politeknik Negeri Fakfak</strong><br>
+                • Website Resmi: <strong>polinef.ac.id</strong><br><br>
+                
+                <div class="info-card">
+                    <strong>⏰ Jam Pelayanan:</strong>
+                    Senin - Jumat: 08.00 - 16.00 WIT<br>
+                    Sabtu - Minggu: Libur
+                </div>`
+            },
+            'beasiswa': {
+                response: `<strong>💰 Program Beasiswa di POLINEF</strong><br><br>
+                
+                <div class="info-card">
+                    <strong>1. 🎓 Beasiswa KIP Kuliah (Kartu Indonesia Pintar Kuliah)</strong><br>
+                    • Untuk mahasiswa dari keluarga kurang mampu secara ekonomi<br>
+                    • Mencakup biaya pendidikan dan biaya hidup<br>
+                    • Pendaftaran melalui kip-kuliah.kemdikbud.go.id<br>
+                    • Dapat digunakan di jalur SNBP, SNBT, atau Mandiri
+                </div>
+                
+                <div class="info-card">
+                    <strong>2. 🏆 Beasiswa Prestasi Vokasi</strong><br>
+                    • Khusus untuk calon mahasiswa berprestasi<br>
+                    • Jalur khusus seleksi masuk POLINEF<br>
+                    • Berdasarkan prestasi akademik dan non-akademik<br>
+                    • Informasi sesuai pengumuman resmi POLINEF
+                </div>
+                
+                <div class="info-card">
+                    <strong>3. 📚 Beasiswa PPA (Peningkatan Prestasi Akademik)</strong><br>
+                    • Untuk mahasiswa aktif berprestasi<br>
+                    • Syarat: IPK minimal 3.00<br>
+                    • Tidak sedang menerima beasiswa lain<br>
+                    • Pendaftaran setiap semester
+                </div>
+                
+                <div class="info-card">
+                    <strong>4. 🌺 Beasiswa Afirmasi Papua</strong><br>
+                    • Khusus mahasiswa asli Papua dan Papua Barat<br>
+                    • Berbagai kemudahan dan dukungan pendidikan<br>
+                    • Program pemerintah untuk putra-putri Papua
+                </div>
+                
+                <div class="info-card">
+                    <strong>5. 🏦 Beasiswa dari Lembaga/Perusahaan</strong><br>
+                    • Beasiswa Bank Indonesia<br>
+                    • Beasiswa dari perusahaan mitra POLINEF<br>
+                    • Beasiswa dari Pemerintah Daerah Fakfak<br>
+                    • Informasi diumumkan sesuai ketersediaan
+                </div>
+                
+                <strong>📞 Informasi Beasiswa:</strong><br>
+                Hubungi Bagian Kemahasiswaan POLINEF<br>
+                Email: <strong>info@polinef.id</strong><br>
+                Telepon: <strong>(0956) 24886</strong>`
+            },
+            'fasilitas': {
+                response: `<strong>🏢 Fasilitas Politeknik Negeri Fakfak</strong><br><br>
+                
+                <strong>🎓 Fasilitas Akademik:</strong><br>
+                • Ruang kuliah ber-AC dengan multimedia<br>
+                • Laboratorium Komputer (Prodi Manajemen Informatika)<br>
+                • Workshop Mesin (Prodi Teknik Perawatan & Perbaikan Mesin)<br>
+                • Laboratorium Teknik Sipil<br>
+                • Workshop Teknik Listrik<br>
+                • Laboratorium Agro Industri<br>
+                • Perpustakaan kampus<br>
+                • E-learning platform untuk pembelajaran online<br><br>
+                
+                <strong>🏠 Fasilitas Penunjang:</strong><br>
+                • Asrama mahasiswa<br>
+                • Kantin kampus<br>
+                • Koperasi mahasiswa<br>
+                • Masjid kampus<br>
+                • Lapangan olahraga<br>
+                • Ruang Unit Kegiatan Mahasiswa (UKM)<br>
+                • Area parkir<br>
+                • Pos keamanan 24 jam<br><br>
+                
+                <div class="info-card">
+                    <strong>📡 Fasilitas Digital:</strong>
+                    • WiFi gratis di seluruh area kampus<br>
+                    • Portal akademik online (SIAKAD)<br>
+                    • E-learning untuk pembelajaran jarak jauh<br>
+                    • Email kampus untuk mahasiswa<br>
+                    • Sistem informasi akademik terintegrasi
+                </div>
+                
+                <div class="info-card">
+                    <strong>💡 Info Akses WiFi Kampus:</strong>
+                    SSID: <strong>POLINEF-Student</strong><br>
+                    Login menggunakan NIM dan password akun mahasiswa<br>
+                    Akses 24/7 di seluruh area kampus
+                </div>
+                
+                <strong>🔧 Praktikum & Workshop:</strong><br>
+                POLINEF fokus pada pendidikan vokasional dengan rasio praktik lebih besar dari teori. Setiap program studi memiliki workshop dan laboratorium lengkap untuk mendukung pembelajaran berbasis kompetensi.`
+            },
+            'jadwal kuliah': {
+                response: `<strong>📅 Informasi Jadwal Kuliah POLINEF</strong><br><br>
+                
+                <div class="info-card">
+                    <strong>📚 Kalender Akademik 2024/2025:</strong>
+                    <strong>Semester Ganjil:</strong> September - Januari<br>
+                    <strong>Semester Genap:</strong> Februari - Juni<br>
+                    <strong>UTS (Ujian Tengah Semester):</strong> Minggu ke-8<br>
+                    <strong>UAS (Ujian Akhir Semester):</strong> Minggu ke-16
+                </div>
+                
+                <strong>⏰ Jam Perkuliahan:</strong><br>
+                • <strong>Sesi Pagi:</strong> 07.30 - 12.00 WIT<br>
+                • <strong>Sesi Siang:</strong> 13.00 - 17.30 WIT<br>
+                • <strong>Praktikum:</strong> Disesuaikan dengan jadwal lab/workshop<br><br>
+                
+                <div class="info-card">
+                    <strong>💻 Cara Mengakses Jadwal Kuliah:</strong>
+                    1. Login ke Portal Akademik (SIAKAD) POLINEF<br>
+                    2. Masukkan NIM dan password<br>
+                    3. Menu: Jadwal Kuliah<br>
+                    4. Pilih semester aktif<br>
+                    5. Download atau cetak jadwal
+                </div>
+                
+                <strong>📋 Informasi Penting:</strong><br>
+                • Jadwal kuliah dapat diakses melalui portal mahasiswa<br>
+                • Perubahan jadwal akan diumumkan melalui SIAKAD<br>
+                • Hubungi ketua program studi untuk info detail<br>
+                • Cek email kampus secara rutin untuk pengumuman<br><br>
+                
+                <strong>📞 Kontak Bagian Akademik:</strong><br>
+                Email: <strong>akademik@polinef.ac.id</strong><br>
+                Telepon: <strong>(0956) 24886</strong>`
+            },
+            'ukm': {
+                response: `<strong>🎉 Unit Kegiatan Mahasiswa (UKM) POLINEF</strong><br><br>
+                
+                POLINEF mendorong mahasiswa untuk aktif berorganisasi dan mengembangkan soft skills melalui berbagai UKM:
+                
+                <strong>⚽ UKM Olahraga:</strong><br>
+                • Futsal<br>
+                • Basket<br>
+                • Voli<br>
+                • Badminton<br>
+                • Tenis Meja<br>
+                • Sepak Bola<br><br>
+                
+                <strong>🎭 UKM Seni & Budaya:</strong><br>
+                • Paduan Suara<br>
+                • Tari Tradisional Papua<br>
+                • Band & Musik<br>
+                • Teater<br>
+                • Fotografi<br><br>
+                
+                <strong>📚 UKM Akademik & Minat:</strong><br>
+                • English Club<br>
+                • Robotika & Technology<br>
+                • Jurnalistik & Media<br>
+                • Kewirausahaan<br><br>
+                
+                <strong>🤲 UKM Kerohanian:</strong><br>
+                • LDK (Lembaga Dakwah Kampus)<br>
+                • Persekutuan Mahasiswa Kristen<br><br>
+                
+                <strong>🏕️ UKM Khusus:</strong><br>
+                • Pramuka<br>
+                • PMR (Palang Merah Remaja)<br>
+                • Pecinta Alam<br>
+                • Resimen Mahasiswa (MENWA)<br><br>
+                
+                <div class="info-card">
+                    <strong>📝 Cara Bergabung dengan UKM:</strong>
+                    1. Daftar saat Masa Orientasi Mahasiswa Baru<br>
+                    2. Kunjungi stand UKM di event kampus<br>
+                    3. Hubungi BEM POLINEF<br>
+                    4. Datang langsung ke sekretariat UKM yang diminati<br><br>
+                    <strong>💡 Manfaat UKM:</strong> Sertifikat, pengembangan softskill, networking, dan portfolio untuk karir!
+                </div>`
+            },
+            'visi misi': {
+                response: `<strong>🎯 Visi dan Misi POLINEF</strong><br><br>
+                
+                <div class="info-card">
+                    <strong>👁️ VISI POLINEF:</strong>
+                    "Menjadi Politeknik yang unggul dalam pendidikan vokasi berbasis kearifan lokal dan berwawasan global pada tahun 2030"
+                </div>
+                
+                <div class="info-card">
+                    <strong>🎯 MISI POLINEF:</strong>
+                    1. Menyelenggarakan pendidikan vokasi yang berkualitas dan relevan dengan kebutuhan industri<br><br>
+                    2. Mengembangkan penelitian terapan yang bermanfaat bagi masyarakat<br><br>
+                    3. Melaksanakan pengabdian kepada masyarakat berbasis kearifan lokal<br><br>
+                    4. Membangun kemitraan dengan dunia industri dan dunia kerja<br><br>
+                    5. Mengembangkan tata kelola institusi yang akuntabel dan transparan
+                </div>
+                
+                <div class="info-card">
+                    <strong>💎 NILAI-NILAI POLINEF:</strong>
+                    <strong>Motto: Kreatif, Inovatif, Disiplin</strong><br><br>
+                    • <strong>Kreatif:</strong> Mendorong mahasiswa berpikir kreatif dalam pemecahan masalah<br>
+                    • <strong>Inovatif:</strong> Mengembangkan inovasi teknologi dan ide-ide baru<br>
+                    • <strong>Disiplin:</strong> Menjunjung tinggi kedisiplinan dalam akademik dan kehidupan
+                </div>`
+            },
+            'biaya kuliah': {
+                response: `<strong>💰 Biaya Pendidikan (UKT) POLINEF</strong><br><br>
+                
+                <div class="info-card">
+                    <strong>📊 Sistem Pembayaran UKT:</strong>
+                    Politeknik Negeri Fakfak menerapkan sistem UKT (Uang Kuliah Tunggal) yang dibagi dalam beberapa kelompok berdasarkan kemampuan ekonomi orang tua/wali mahasiswa.
+                </div>
+                
+                <strong>💵 Kelompok UKT (Estimasi):</strong><br>
+                • <strong>Kelompok I:</strong> Rp 500.000 / semester<br>
+                • <strong>Kelompok II:</strong> Rp 1.000.000 / semester<br>
+                • <strong>Kelompok III:</strong> Rp 2.000.000 / semester<br>
+                • <strong>Kelompok IV:</strong> Rp 3.000.000 / semester<br>
+                • <strong>Kelompok V:</strong> Rp 4.000.000 / semester<br><br>
+                
+                <div class="info-card">
+                    <strong>📋 Penentuan Kelompok UKT:</strong>
+                    Kelompok UKT ditentukan berdasarkan:<br>
+                    • Penghasilan orang tua/wali<br>
+                    • Jumlah tanggungan keluarga<br>
+                    • Kondisi ekonomi rumah tangga<br>
+                    • Survei dan verifikasi data ekonomi
+                </div>
+                
+                <div class="info-card">
+                    <strong>💡 Keringanan UKT:</strong>
+                    Mahasiswa yang mengalami kesulitan ekonomi dapat mengajukan:<br>
+                    • Pengurangan UKT<br>
+                    • Perpindahan kelompok UKT<br>
+                    • Beasiswa KIP Kuliah<br><br>
+                    Ajukan melalui Bagian Keuangan dan Kemahasiswaan POLINEF
+                </div>
+                
+                <strong>📞 Informasi Lebih Lanjut:</strong><br>
+                Hubungi Bagian Keuangan POLINEF<br>
+                Telepon: <strong>(0956) 24886</strong><br>
+                Email: <strong>info@polinef.id</strong>`
+            },
+            'alumni': {
+                response: `<strong>🎓 Alumni Politeknik Negeri Fakfak</strong><br><br>
+                
+                <div class="info-card">
+                    <strong>📊 Data Alumni POLINEF:</strong>
+                    • <strong>Wisuda Pertama:</strong> Tahun 2015 dengan 113 lulusan angkatan pertama<br>
+                    • <strong>Total Alumni:</strong> Ribuan lulusan tersebar di seluruh Indonesia<br>
+                    • <strong>Tingkat Keterserapan:</strong> Mayoritas alumni bekerja di industri, BUMN, dan wirausaha
+                </div>
+                
+                <strong>💼 Karir Alumni POLINEF:</strong><br>
+                Alumni POLINEF tersebar di berbagai sektor:<br>
+                • Industri manufaktur dan konstruksi<br>
+                • Perusahaan teknologi dan IT<br>
+                • BUMN (Pertamina, PLN, Telkom, dll)<br>
+                • Instansi pemerintah<br>
+                • Wirausaha dan startup<br>
+                • Melanjutkan studi S1/S2<br><br>
+                
+                <div class="info-card">
+                    <strong>🤝 Ikatan Alumni POLINEF:</strong>
+                    POLINEF memiliki organisasi alumni yang aktif membangun networking dan memberikan kontribusi kepada almamater.<br><br>
+                    • Mentoring untuk mahasiswa junior<br>
+                    • Job fair dan rekrutmen<br>
+                    • Kerjasama industri<br>
+                    • Donasi dan dukungan pengembangan kampus
+                </div>
+                
+                <strong>📱 Kontak Alumni:</strong><br>
+                Untuk bergabung dengan komunitas alumni atau informasi tracer study, hubungi:<br>
+                Email: <strong>info@polinef.id</strong><br>
+                Instagram: <strong>@official.polinef</strong>`
+            }
+        };
+
+        function sendQuickMessage(message) {
+            document.getElementById('chatInput').value = message;
+            sendMessage();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (message === '') return;
+
+            addMessage(message, 'user');
+            input.value = '';
+
+            showTypingIndicator();
+
+            setTimeout(() => {
+                hideTypingIndicator();
+                const response = getBotResponse(message);
+                addMessage(response, 'bot');
+            }, 1000 + Math.random() * 1000);
+        }
+
+        function addMessage(content, sender) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            if (sender === 'bot') {
+                avatar.innerHTML = '<img src="assets/logo-polinef.png" alt="Logo Polinef" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">';
+            } else {
+                avatar.textContent = '👤';
+            }
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = content;
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentDiv);
+            messagesContainer.appendChild(messageDiv);
+            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const messagesContainer = document.getElementById('chatMessages');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message bot';
+            typingDiv.id = 'typingIndicator';
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.innerHTML = '<img src="assets/logo-polinef.png" alt="Logo Polinef" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">';
+            
+            const indicator = document.createElement('div');
+            indicator.className = 'typing-indicator';
+            indicator.style.display = 'block';
+            indicator.innerHTML = '<span></span><span></span><span></span>';
+            
+            typingDiv.appendChild(avatar);
+            typingDiv.appendChild(indicator);
+            messagesContainer.appendChild(typingDiv);
+            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        function getBotResponse(message) {
+            const lowerMessage = message.toLowerCase();
+            
+            // Check knowledge base
+            for (const [key, value] of Object.entries(knowledgeBase)) {
+                if (lowerMessage.includes(key)) {
+                    return value.response;
+                }
+            }
+
+            // Greeting responses
+            if (lowerMessage.includes('halo') || lowerMessage.includes('hai') || lowerMessage.includes('hi') || lowerMessage.includes('hello')) {
+                return `Halo! 👋 Selamat datang di Chatbot AI Politeknik Negeri Fakfak!<br><br>
+                Saya siap membantu Anda dengan informasi seputar:<br><br>
+                🏫 Info Kampus<br>
+                📚 Program Studi<br>
+                📝 Pendaftaran Mahasiswa Baru<br>
+                💰 Beasiswa<br>
+                🏢 Fasilitas<br>
+                📞 Kontak<br>
+                🎉 UKM & Organisasi<br>
+                🎯 Visi & Misi<br>
+                💵 Biaya Kuliah<br>
+                🎓 Alumni<br><br>
+                Silakan pilih menu atau ketik pertanyaan Anda!`;
+            }
+
+            // Thank you responses
+            if (lowerMessage.includes('terima kasih') || lowerMessage.includes('thanks') || lowerMessage.includes('makasih')) {
+                return 'Sama-sama! 😊 Senang bisa membantu Anda. Jika ada pertanyaan lain tentang POLINEF, jangan ragu untuk bertanya ya! 🔵';
+            }
+
+            // Specific keyword searches
+            if (lowerMessage.includes('direktur') || lowerMessage.includes('pimpinan')) {
+                return `<strong>👔 Pimpinan POLINEF:</strong><br><br>
+                <strong>Direktur:</strong> Muh. Subhan, S.ST., M.T.<br><br>
+                Beliau memimpin Politeknik Negeri Fakfak dalam pengembangan pendidikan vokasi yang berkualitas dan relevan dengan kebutuhan industri.<br><br>
+                Untuk informasi lebih lanjut tentang struktur organisasi, hubungi:<br>
+                📞 <strong>(0956) 24886</strong><br>
+                📧 <strong>info@polinef.id</strong>`;
+            }
+
+            if (lowerMessage.includes('lokasi') || lowerMessage.includes('alamat') || lowerMessage.includes('dimana')) {
+                return `<strong>📍 Lokasi Politeknik Negeri Fakfak:</strong><br><br>
+                <strong>Alamat Lengkap:</strong><br>
+                Jalan Imam Bonjol Atas, Air-Merah Wagom<br>
+                Distrik Fakfak, Kabupaten Fakfak<br>
+                Papua Barat Daya, Indonesia<br><br>
+                <strong>☎️ Telepon:</strong> (0956) 24886<br>
+                <strong>📧 Email:</strong> info@polinef.id<br>
+                <strong>🌐 Website:</strong> www.polinef.ac.id<br><br>
+                POLINEF berlokasi strategis di pusat kota Fakfak dengan akses mudah dari berbagai lokasi.`;
+            }
+
+            if (lowerMessage.includes('akreditasi')) {
+                return `<strong>🏆 Akreditasi POLINEF:</strong><br><br>
+                Politeknik Negeri Fakfak dan program-program studinya telah terakreditasi oleh BAN-PT (Badan Akreditasi Nasional Perguruan Tinggi).<br><br>
+                <div class="info-card">
+                    <strong>📋 Status Akreditasi:</strong>
+                    Semua program studi POLINEF telah memiliki akreditasi yang menjamin kualitas pendidikan vokasi yang diberikan sesuai standar nasional.
+                </div>
+                Untuk informasi detail akreditasi per program studi, silakan hubungi:<br>
+                📞 Bagian Akademik: <strong>(0956) 24886</strong><br>
+                📧 Email: <strong>akademik@polinef.ac.id</strong>`;
+            }
+
+            if (lowerMessage.includes('praktik') || lowerMessage.includes('magang') || lowerMessage.includes('pkl')) {
+                return `<strong>🏭 Praktik Kerja Lapangan (PKL) & Magang POLINEF:</strong><br><br>
+                
+                <div class="info-card">
+                    <strong>📋 Program PKL:</strong>
+                    Sebagai politeknik, POLINEF mengutamakan pendidikan vokasi berbasis praktik. Setiap mahasiswa wajib menjalani Praktik Kerja Lapangan (PKL) atau magang industri.
+                </div>
+                
+                <strong>🎯 Tujuan PKL:</strong><br>
+                • Mengaplikasikan teori ke dunia kerja nyata<br>
+                • Mendapatkan pengalaman industri<br>
+                • Membangun networking profesional<br>
+                • Meningkatkan kompetensi dan keterampilan<br><br>
+                
+                <strong>⏱️ Durasi PKL:</strong><br>
+                • Minimal 3-6 bulan (tergantung program studi)<br>
+                • Dilaksanakan pada semester akhir<br><br>
+                
+                <strong>🏢 Mitra Industri POLINEF:</strong><br>
+                POLINEF bekerjasama dengan berbagai perusahaan, BUMN, dan instansi pemerintah untuk penempatan PKL mahasiswa.<br><br>
+                
+                Info lebih lanjut: <strong>akademik@polinef.ac.id</strong>`;
+            }
+
+            // Default response
+            return `Maaf, saya belum memiliki informasi spesifik tentang "<strong>${message}</strong>". 🙏<br><br>
+            <strong>💡 Saran:</strong> Coba tanyakan tentang:<br>
+            • Info Kampus / Visi Misi<br>
+            • Program Studi<br>
+            • Pendaftaran / PMB<br>
+            • Beasiswa<br>
+            • Fasilitas<br>
+            • UKM<br>
+            • Biaya Kuliah<br>
+            • Alumni<br>
+            • Kontak<br><br>
+            
+            <strong>📞 Atau hubungi langsung:</strong><br>
+            Telepon: <strong>(0956) 24886</strong><br>
+            Email: <strong>info@polinef.id</strong><br>
+            Website: <strong>www.polinef.ac.id</strong><br>
+            Instagram: <strong>@official.polinef</strong> 🔵`;
+        }
+    </script>
+</body>
+</html>
